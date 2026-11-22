@@ -3,7 +3,7 @@ name = "ddd-skeleton"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-    "sqlalchemy>=2.1.8",
+    "sqlalchemy[asyncio]>=2.1.8",
 ]
 
 [project.optional-dependencies]
@@ -19,6 +19,7 @@ dev = [
     "mypy",
     "pytest-cov>=7.1.0",
     "pre-commit>=4.6.2",
+    "pytest-env>=1.8.7",
 ]
 
 [tool.uv]
@@ -27,6 +28,10 @@ package = false
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 pythonpath = ["."]
+
+[tool.pytest_env]
+env_files = [".env"]
+env_files_skip_if_set = true
 
 [tool.ruff]
 line-length = 100

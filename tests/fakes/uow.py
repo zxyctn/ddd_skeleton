@@ -7,6 +7,7 @@ class FakeUnitOfWork(UnitOfWork):
         self.began = False
         self.committed = False
         self.rolled_back = False
+
         self.fail_commit = fail_commit
 
     async def begin(self) -> None:
@@ -19,3 +20,6 @@ class FakeUnitOfWork(UnitOfWork):
 
     async def rollback(self) -> None:
         self.rolled_back = True
+
+    async def close(self) -> None:
+        pass

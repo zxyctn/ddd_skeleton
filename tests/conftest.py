@@ -1,17 +1,42 @@
-from collections.abc import Callable
+import os
+from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
 
 import pytest
+import pytest_asyncio
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from src.app.aggregate import AggregateRoot
 from src.app.application import Application
 from src.app.di import DI
 from src.app.event import DomainEvent
 from src.app.module import Command, Module, Query
+from src.infra.sqlalchemy.db import create_engine, create_session_factory
 from tests.fakes.event_store import FakeEventStore
 from tests.fakes.uow import FakeUnitOfWork
+
+
+@pytest_asyncio.fixture
+async def db_engine() -> AsyncGenerator[AsyncEngine, None]:
+    url = os.environ["TEST_DATABASE_URL"]
+    engine = create_engine(url)
+
+    yield engine
+
+    await engine.dispose()
+
+
+@pytest.fixture
+def session_factory(db_engine):
+    return create_session_factory(db_engine)
+
+
+@pytest_asyncio.fixture
+async def db_session(session_factory):
+    async with session_factory() as session:
+        yield session
 
 
 @pytest.fixture

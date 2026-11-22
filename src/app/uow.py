@@ -31,6 +31,7 @@ class UnitOfWork:
                 aggregate.mark_committed()
         finally:
             self._saved_aggregates.clear()
+            await self.close()
 
     async def begin(self) -> None:
         raise NotImplementedError
@@ -40,6 +41,9 @@ class UnitOfWork:
 
     async def rollback(self) -> None:
         raise NotImplementedError
+
+    async def close(self) -> None:
+        pass
 
     def mark_saved(self, aggregate: AggregateRoot) -> None:
         if not any(item is aggregate for item in self._saved_aggregates):
