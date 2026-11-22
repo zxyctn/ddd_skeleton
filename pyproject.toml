@@ -3,6 +3,7 @@ name = "ddd-skeleton"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "msgspec>=0.22.0",
     "sqlalchemy[asyncio]>=2.1.8",
 ]
 
@@ -20,6 +21,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "pre-commit>=4.6.2",
     "pytest-env>=1.8.7",
+    "alembic>=1.20.1",
 ]
 
 [tool.uv]

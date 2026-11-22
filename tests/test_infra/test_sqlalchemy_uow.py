@@ -66,3 +66,11 @@ class TestSQLAlchemyUOW:
             )
 
         assert result.scalar_one_or_none() is None
+
+    async def test_uow_closes_session(self, session_factory):
+        uow = SQLAlchemyUOW(session_factory)
+
+        async with uow:
+            assert uow.session is not None
+
+        assert uow.session is None
