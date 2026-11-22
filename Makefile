@@ -9,3 +9,5 @@ cov:
 
 pc:
 	uv run pre-commit run --all-files
+
+ci: pc mypy test
