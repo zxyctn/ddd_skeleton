@@ -65,3 +65,13 @@ class ConcurrencyError(ValueError):
 class AggregateEventHandlerNotRegisteredError(LookupError):
     def __init__(self, name: str) -> None:
         super().__init__(f"No aggregate event handler registered for: {name}")
+
+
+class EventAlreadyRegisteredError(ValueError):
+    def __init__(self, name: str) -> None:
+        super().__init__(f"Event already registered: {name}")
+
+
+class EventNotRegisteredError(ValueError):
+    def __init__(self, name: str) -> None:
+        super().__init__(f"Event not registered: {name}")
