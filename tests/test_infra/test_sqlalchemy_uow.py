@@ -9,16 +9,17 @@ from src.infra.sqlalchemy.uow import SQLAlchemyUOW
 @pytest.fixture
 async def uow_table(db_engine):
     async with db_engine.begin() as conn:
+        await conn.execute(text("CREATE SCHEMA IF NOT EXISTS test_infra"))
         await conn.execute(
             text("""
-            CREATE TABLE IF NOT EXISTS test_uow (
+            CREATE TABLE IF NOT EXISTS test_infra.uow (
                 id UUID PRIMARY KEY,
                 value TEXT NOT NULL
             )
         """)
         )
 
-        await conn.execute(text("TRUNCATE TABLE test_uow"))
+        await conn.execute(text("TRUNCATE TABLE test_infra.uow"))
 
 
 @pytest.mark.usefixtures("uow_table")
@@ -31,14 +32,14 @@ class TestSQLAlchemyUOW:
             assert uow.session is not None
 
             await uow.session.execute(
-                text("INSERT INTO test_uow (id, value) VALUES (:id, :value)"),
+                text("INSERT INTO test_infra.uow (id, value) VALUES (:id, :value)"),
                 {"id": record_id, "value": "committed"},
             )
 
         # Verify using a separate database connection
         async with db_engine.connect() as conn:
             result = await conn.execute(
-                text("SELECT value FROM test_uow WHERE id = :id"),
+                text("SELECT value FROM test_infra.uow WHERE id = :id"),
                 {"id": record_id},
             )
 
@@ -52,7 +53,7 @@ class TestSQLAlchemyUOW:
                 assert uow.session is not None
 
                 await uow.session.execute(
-                    text("INSERT INTO test_uow (id, value) VALUES (:id, :value)"),
+                    text("INSERT INTO test_infra.uow (id, value) VALUES (:id, :value)"),
                     {"id": record_id, "value": "should_rollback"},
                 )
 
@@ -61,7 +62,7 @@ class TestSQLAlchemyUOW:
         # Verify that the record was NOT persisted
         async with db_engine.connect() as conn:
             result = await conn.execute(
-                text("SELECT value FROM test_uow WHERE id = :id"),
+                text("SELECT value FROM test_infra.uow WHERE id = :id"),
                 {"id": record_id},
             )
 
