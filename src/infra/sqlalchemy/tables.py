@@ -7,6 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from src.infra.sqlalchemy.base import Base
 
+EVENTS_AGGREGATE_VERSION_CONSTRAINT = "uq_events_aggregate_version"
+
 
 class Events(Base):
     __tablename__ = "events"
@@ -15,7 +17,7 @@ class Events(Base):
         UniqueConstraint(
             "aggregate_id",
             "version",
-            name="uq_events_aggregate_version",
+            name=EVENTS_AGGREGATE_VERSION_CONSTRAINT,
         ),
     )
 

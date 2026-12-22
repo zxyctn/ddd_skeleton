@@ -1,13 +1,14 @@
 from uuid import UUID
 
 from sqlalchemy import func, insert, select
+from sqlalchemy.exc import IntegrityError
 
-from src.app.errors import ConcurrencyError
+from src.app.errors import ConcurrentAppendError, VersionMismatchError
 from src.app.event import DomainEvent
 from src.app.event_registry import EventRegistry
 from src.app.event_serializer import EventSerializer
 from src.app.event_store import EventStore
-from src.infra.sqlalchemy.tables import Events
+from src.infra.sqlalchemy.tables import EVENTS_AGGREGATE_VERSION_CONSTRAINT, Events
 from src.infra.sqlalchemy.uow import NoDBSessionFound, SQLAlchemyUOW
 
 
@@ -15,12 +16,12 @@ class SQLAlchemyEventStore(EventStore):
     def __init__(
         self,
         uow: SQLAlchemyUOW,
-        registry: EventRegistry,
-        serializer: EventSerializer,
+        event_registry: EventRegistry,
+        event_serializer: EventSerializer,
     ) -> None:
         self.uow = uow
-        self.registry = registry
-        self.serializer = serializer
+        self.event_registry = event_registry
+        self.event_serializer = event_serializer
 
     async def load(self, aggregate_id: UUID) -> tuple[DomainEvent, ...]:
         session = self.uow.session
@@ -32,7 +33,9 @@ class SQLAlchemyEventStore(EventStore):
         rows = result.scalars().all()
 
         return tuple(
-            self.serializer.deserialize(row.payload, self.registry.resolve(row.event_type))
+            self.event_serializer.deserialize(
+                row.payload, self.event_registry.resolve(row.event_type)
+            )
             for row in rows
         )
 
@@ -53,7 +56,7 @@ class SQLAlchemyEventStore(EventStore):
         current_version = result.scalar_one()
 
         if current_version != expected_version:
-            raise ConcurrencyError(
+            raise VersionMismatchError(
                 aggregate_id=aggregate_id,
                 expected=expected_version,
                 actual=current_version,
@@ -68,9 +71,16 @@ class SQLAlchemyEventStore(EventStore):
                 "aggregate_id": aggregate_id,
                 "version": expected_version + index,
                 "event_type": event.__event__,
-                "payload": self.serializer.serialize(event),
+                "payload": self.event_serializer.serialize(event),
             }
             for index, event in enumerate(events, start=1)
         ]
 
-        await session.execute(insert(Events), rows)
+        try:
+            await session.execute(insert(Events), rows)
+        except IntegrityError as error:
+            if EVENTS_AGGREGATE_VERSION_CONSTRAINT not in str(error.orig):
+                raise
+            raise ConcurrentAppendError(
+                aggregate_id=aggregate_id, expected=expected_version
+            ) from error

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from src.app.errors import ConcurrencyError
+from src.app.errors import VersionMismatchError
 from src.app.event import DomainEvent
 from src.app.event_store import EventStore
 
@@ -21,7 +21,7 @@ class FakeEventStore(EventStore):
         current = await self.load(aggregate_id)
 
         if len(current) != expected_version:
-            raise ConcurrencyError(
+            raise VersionMismatchError(
                 aggregate_id=aggregate_id,
                 actual=len(current),
                 expected=expected_version,

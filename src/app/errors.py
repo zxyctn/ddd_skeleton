@@ -56,9 +56,20 @@ class DependencyNotRegistered(ValueError):
 
 
 class ConcurrencyError(ValueError):
+    """Base: the stream changed since it was loaded."""
+
+
+class VersionMismatchError(ConcurrencyError):
     def __init__(self, aggregate_id: UUID, expected: int, actual: int) -> None:
         super().__init__(
             f"Version mismatch for {aggregate_id}: expected {expected}, actual {actual}"
+        )
+
+
+class ConcurrentAppendError(ConcurrencyError):
+    def __init__(self, aggregate_id: UUID, expected: int) -> None:
+        super().__init__(
+            f"Concurrent append to {aggregate_id}: another writer appended after version {expected}"
         )
 
 
