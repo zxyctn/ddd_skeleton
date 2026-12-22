@@ -2,13 +2,14 @@ from src.app.uow import UnitOfWork
 
 
 class FakeUnitOfWork(UnitOfWork):
-    def __init__(self, fail_commit=False) -> None:
+    def __init__(self, fail_commit=False, session=None) -> None:
         super().__init__()
         self.began = False
         self.committed = False
         self.rolled_back = False
 
         self.fail_commit = fail_commit
+        self.session = session
 
     async def begin(self) -> None:
         self.began = True

@@ -1,5 +1,5 @@
 import os
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Sequence
 from typing import Any
 from uuid import uuid4
 
@@ -11,9 +11,11 @@ from src.app.aggregate import AggregateRoot
 from src.app.application import Application
 from src.app.di import DI
 from src.app.event import DomainEvent
+from src.app.event_registry import EventRegistry
 from src.app.module import Command, Module, Query
 from src.infra.sqlalchemy.db import create_engine, create_session_factory
 from tests.fakes.event_store import FakeEventStore
+from tests.fakes.serializer import FakeEventSerializer
 from tests.fakes.uow import FakeUnitOfWork
 
 
@@ -118,3 +120,24 @@ def uow():
 @pytest.fixture
 def event_store():
     return FakeEventStore()
+
+
+@pytest.fixture
+def make_event_registry():
+    def _inner(event_types: Sequence[type[DomainEvent]]):
+        event_registry = EventRegistry()
+        for event_type in event_types:
+            event_registry.register(event_type)
+        return event_registry
+
+    return _inner
+
+
+@pytest.fixture
+def event_registry(event_type, make_event_registry):
+    return make_event_registry((event_type,))
+
+
+@pytest.fixture
+def event_serializer():
+    return FakeEventSerializer()
