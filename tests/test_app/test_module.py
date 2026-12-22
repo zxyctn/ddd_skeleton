@@ -192,32 +192,30 @@ class TestEvents:
         assert handler_b in handlers
         assert handled == ["handler_a", "handler_b"]
 
-    async def test_event_handler_receives_event(self, module, event_type):
+    async def test_event_handler_receives_event(self, module, event, event_type):
         result = ""
-        event = event_type(foo="not bar")
 
         @module.on_event(event_type)
         async def handler(data):
             nonlocal result
-            result = f"foo is {data.foo}"
+            result = f"event is {data.__event__}"
 
             assert isinstance(data, event_type)
 
         await module.dispatch_event(event)
 
-        assert result == f"foo is {event.foo}"
+        assert result == f"event is {event.__event__}"
 
-    async def test_event_handler_di_resolves(self, module, event_type):
+    async def test_event_handler_di_resolves(self, module, event, event_type):
         result = ""
-        event = event_type(foo="test")
 
         module.provide(Port, lambda: Adapter())
 
         @module.on_event(event_type)
         async def handler(data, adapter: Port):
             nonlocal result
-            result = adapter.foo(data.foo)
+            result = adapter.foo(data.__event__)
 
         await module.dispatch_event(event)
 
-        assert result == "bar: test"
+        assert result == f"bar: {event.__event__}"

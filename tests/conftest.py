@@ -1,6 +1,5 @@
 import os
 from collections.abc import AsyncGenerator, Callable
-from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
 
@@ -85,18 +84,25 @@ def handler() -> Callable[..., Any]:
 
 
 @pytest.fixture
-def event_type() -> type[DomainEvent]:
-    @dataclass(frozen=True)
-    class TestEvent(DomainEvent):
-        __event__ = "test_event"
-        foo: str
+def make_event_type():
+    def _inner(name: str) -> type[DomainEvent]:
+        class Event(DomainEvent):
+            __event__ = name
 
-    return TestEvent
+        Event.__name__ = Event.__qualname__ = name
+        return Event
+
+    return _inner
+
+
+@pytest.fixture
+def event_type(make_event_type) -> type[DomainEvent]:
+    return make_event_type("test")
 
 
 @pytest.fixture
 def event(event_type) -> DomainEvent:
-    return event_type(foo="bar")
+    return event_type()
 
 
 @pytest.fixture
